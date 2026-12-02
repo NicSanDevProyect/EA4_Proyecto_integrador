@@ -1,0 +1,74 @@
+classDiagram
+    direction TB
+
+    class Main {
+        +main(args: String[])$ void
+        -prepararDatos(conexion: ConexionBD)$ DatosIniciales
+    }
+
+    class VentanaDescuento {
+        -VentaDAO ventas
+        -EstadoConexion estado
+        -guardarVenta(resultado: ResultadoDescuento) void
+    }
+
+    class ConexionBD {
+        -String url
+        -String claseDriver
+        +abrir() Connection
+        +probar() EstadoConexion
+    }
+
+    class EstadoConexion {
+        <<record>>
+        +ok boolean
+        +mensaje String
+    }
+
+    class InicializadorBD {
+        +inicializar() void
+    }
+
+    class ProductoDAO {
+        <<interface>>
+        +listar() List~Producto~
+    }
+
+    class ProductoDAOSQLite {
+        +listar() List~Producto~
+    }
+
+    class CatalogoEnMemoria {
+        +listar() List~Producto~
+    }
+
+    class VentaDAO {
+        <<interface>>
+        +guardar(resultado: ResultadoDescuento) long
+        +contar() int
+    }
+
+    class VentaDAOSQLite {
+        +guardar(resultado: ResultadoDescuento) long
+        +contar() int
+    }
+
+    class VentaDAOSinBD {
+        +guardar(resultado: ResultadoDescuento) long
+        +contar() int
+    }
+
+    ProductoDAO <|.. ProductoDAOSQLite
+    ProductoDAO <|.. CatalogoEnMemoria
+    VentaDAO <|.. VentaDAOSQLite
+    VentaDAO <|.. VentaDAOSinBD
+
+    ProductoDAOSQLite --> ConexionBD : abre conexiones
+    VentaDAOSQLite --> ConexionBD : abre conexiones
+    InicializadorBD --> ConexionBD : abre conexiones
+    ConexionBD ..> EstadoConexion : devuelve
+
+    VentanaDescuento --> VentaDAO : depende de la abstracción
+    VentanaDescuento --> EstadoConexion : muestra
+    Main ..> ConexionBD : prueba la conexión al iniciar
+    Main ..> VentanaDescuento : crea

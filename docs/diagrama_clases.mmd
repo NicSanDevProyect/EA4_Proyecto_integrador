@@ -1,0 +1,75 @@
+classDiagram
+    direction TB
+
+    class Producto {
+        <<abstract>>
+        -String nombre
+        -double precioBase
+        +getNombre() String
+        +getPrecioBase() double
+        +categoria()* String
+        +medida()* int
+        +descripcion()* String
+    }
+
+    class Bebida {
+        -int volumenMl
+        +getVolumenMl() int
+        +categoria() String
+        +medida() int
+        +descripcion() String
+    }
+
+    class Comida {
+        -int calorias
+        +getCalorias() int
+        +categoria() String
+        +medida() int
+        +descripcion() String
+    }
+
+    class ReglaDescuento {
+        <<interface>>
+        +calcularDescuento(total: double) double
+    }
+
+    class ReglasDescuento {
+        +UMBRAL_COP double
+        +PORCENTAJE_ESTANDAR double
+        +estandar()$ ReglaDescuento
+        +porMonto(umbral: double, porcentaje: double)$ ReglaDescuento
+        +sinDescuento()$ ReglaDescuento
+        +mejorDe(reglas: ReglaDescuento[])$ ReglaDescuento
+    }
+
+    class CalculadoraDescuento {
+        -ReglaDescuento regla
+        +calcular(subtotal: double) ResultadoDescuento
+    }
+
+    class ResultadoDescuento {
+        <<record>>
+        +subtotal double
+        +descuento double
+        +total double
+        +porcentajeAplicado() double
+    }
+
+    class VentanaDescuento {
+        -List~Producto~ catalogo
+        -JTextField campoMonto
+        -JButton botonCalcular
+        -JTextArea areaResultado
+        -alCalcular(evento: ActionEvent) void
+        -alAgregar(evento: ActionEvent) void
+    }
+
+    note for ReglaDescuento "@FunctionalInterface\nCada regla nueva es una lambda:\ntotal -> total > umbral ? total * % : 0"
+
+    Producto <|-- Bebida
+    Producto <|-- Comida
+    ReglasDescuento ..> ReglaDescuento : crea lambdas
+    CalculadoraDescuento o-- ReglaDescuento : recibe por constructor
+    CalculadoraDescuento ..> ResultadoDescuento : devuelve
+    VentanaDescuento --> CalculadoraDescuento : delega el cálculo
+    VentanaDescuento "1" --> "0..*" Producto : muestra el catálogo
