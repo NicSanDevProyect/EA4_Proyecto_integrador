@@ -4,18 +4,21 @@ import co.edu.iudigital.tienda.logica.CalculadoraDescuento;
 import co.edu.iudigital.tienda.logica.ResultadoDescuento;
 import co.edu.iudigital.tienda.modelo.Producto;
 import co.edu.iudigital.tienda.persistencia.EstadoConexion;
+import co.edu.iudigital.tienda.persistencia.VentaDAO;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.sql.SQLException;
 import java.util.List;
 
 /**
  * Ventana principal de la tienda (capa de vista).
  *
  * <p>Solo construye y muestra componentes Swing; el cálculo del descuento lo
- * realiza {@link CalculadoraDescuento}, de modo que la lógica de negocio queda
- * separada de la interfaz.</p>
+ * realiza {@link CalculadoraDescuento} y el registro de ventas se delega en un
+ * {@link VentaDAO}, de modo que la lógica de negocio y la persistencia quedan
+ * separadas de la interfaz.</p>
  */
 public class VentanaDescuento extends JFrame {
 
@@ -24,6 +27,7 @@ public class VentanaDescuento extends JFrame {
 
     private final CalculadoraDescuento calculadora;
     private final List<Producto> catalogo;
+    private final VentaDAO ventas;
     private final EstadoConexion estado;
 
     private JList<Producto> listaProductos;
@@ -35,10 +39,11 @@ public class VentanaDescuento extends JFrame {
     private JLabel etiquetaEstado;
 
     public VentanaDescuento(CalculadoraDescuento calculadora, List<Producto> catalogo,
-                            EstadoConexion estado) {
+                            VentaDAO ventas, EstadoConexion estado) {
         super("Tienda Universitaria IU Digital");
         this.calculadora = calculadora;
         this.catalogo = catalogo;
+        this.ventas = ventas;
         this.estado = estado;
         construirInterfaz();
         configurarEventos();
@@ -185,7 +190,7 @@ public class VentanaDescuento extends JFrame {
     /**
      * Acción del botón «Calcular Descuento»:
      * 1) obtiene el monto del JTextField, 2) aplica la lógica lambda mediante la
-     * calculadora y 3) muestra el monto final en el JTextArea.
+     * calculadora, 3) muestra el monto final en el JTextArea y 4) registra la venta.
      */
     private void alCalcular(ActionEvent evento) {
         Double monto = leerMonto(false);
@@ -200,6 +205,8 @@ public class VentanaDescuento extends JFrame {
         agregarLinea("Descuento:  " + FormatoMoneda.pesos(resultado.descuento())
                 + " (" + FormatoMoneda.porcentaje(resultado.porcentajeAplicado()) + ")");
         agregarLinea("Total:      " + FormatoMoneda.pesos(resultado.total()));
+
+        guardarVenta(resultado);
     }
 
     private void alLimpiar(ActionEvent evento) {
@@ -212,6 +219,19 @@ public class VentanaDescuento extends JFrame {
     // ---------------------------------------------------------------
     // UTILIDADES
     // ---------------------------------------------------------------
+
+    private void guardarVenta(ResultadoDescuento resultado) {
+        try {
+            long id = ventas.guardar(resultado);
+            if (id > 0) {
+                agregarLinea("Venta #" + id + " registrada en la base de datos.");
+            } else {
+                agregarLinea("(Modo de respaldo: la venta no se registró en la base de datos.)");
+            }
+        } catch (SQLException e) {
+            agregarLinea("ERROR al guardar la venta (SQLException): " + e.getMessage());
+        }
+    }
 
     /**
      * Lee el monto del campo de texto. Si no es válido muestra el motivo y devuelve
