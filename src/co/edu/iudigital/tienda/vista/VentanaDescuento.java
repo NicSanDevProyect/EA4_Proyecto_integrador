@@ -1,10 +1,12 @@
 package co.edu.iudigital.tienda.vista;
 
 import co.edu.iudigital.tienda.logica.CalculadoraDescuento;
+import co.edu.iudigital.tienda.logica.ResultadoDescuento;
 import co.edu.iudigital.tienda.modelo.Producto;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.util.List;
 
 /**
@@ -31,6 +33,7 @@ public class VentanaDescuento extends JFrame {
         this.calculadora = calculadora;
         this.catalogo = catalogo;
         construirInterfaz();
+        configurarEventos();
     }
 
     // ---------------------------------------------------------------
@@ -136,5 +139,104 @@ public class VentanaDescuento extends JFrame {
         c.gridwidth = 2;
         panel.add(botones, c);
         return panel;
+    }
+
+    // ---------------------------------------------------------------
+    // EVENTOS
+    // ---------------------------------------------------------------
+    private void configurarEventos() {
+        botonAgregar.addActionListener(this::alAgregar);
+        botonCalcular.addActionListener(this::alCalcular);
+        campoMonto.addActionListener(this::alCalcular);
+        botonLimpiar.addActionListener(this::alLimpiar);
+    }
+
+    /** Suma el precio del producto seleccionado al monto que haya en el campo de texto. */
+    private void alAgregar(ActionEvent evento) {
+        Producto seleccionado = listaProductos.getSelectedValue();
+        if (seleccionado == null) {
+            agregarLinea("Seleccione un producto del catálogo.");
+            return;
+        }
+        Double actual = leerMonto(true);
+        if (actual == null) {
+            return;
+        }
+        campoMonto.setText(formatoPlano(actual + seleccionado.getPrecioBase()));
+        agregarLinea("Agregado: " + seleccionado.descripcion()
+                + " — " + FormatoMoneda.pesos(seleccionado.getPrecioBase()));
+    }
+
+    /**
+     * Acción del botón «Calcular Descuento»:
+     * 1) obtiene el monto del JTextField, 2) aplica la lógica lambda mediante la
+     * calculadora y 3) muestra el monto final en el JTextArea.
+     */
+    private void alCalcular(ActionEvent evento) {
+        Double monto = leerMonto(false);
+        if (monto == null) {
+            return;
+        }
+
+        ResultadoDescuento resultado = calculadora.calcular(monto);
+
+        agregarLinea("----------------------------------------");
+        agregarLinea("Subtotal:   " + FormatoMoneda.pesos(resultado.subtotal()));
+        agregarLinea("Descuento:  " + FormatoMoneda.pesos(resultado.descuento())
+                + " (" + FormatoMoneda.porcentaje(resultado.porcentajeAplicado()) + ")");
+        agregarLinea("Total:      " + FormatoMoneda.pesos(resultado.total()));
+    }
+
+    private void alLimpiar(ActionEvent evento) {
+        campoMonto.setText("");
+        listaProductos.clearSelection();
+        campoMonto.requestFocusInWindow();
+        agregarLinea("Monto reiniciado.");
+    }
+
+    // ---------------------------------------------------------------
+    // UTILIDADES
+    // ---------------------------------------------------------------
+
+    /**
+     * Lee el monto del campo de texto. Si no es válido muestra el motivo y devuelve
+     * {@code null}.
+     *
+     * @param permitirVacio si es {@code true}, un campo vacío se interpreta como 0
+     */
+    private Double leerMonto(boolean permitirVacio) {
+        String texto = campoMonto.getText().trim();
+        if (texto.isEmpty()) {
+            if (permitirVacio) {
+                return 0.0;
+            }
+            agregarLinea("ERROR: ingrese el monto total (por ejemplo 12500).");
+            return null;
+        }
+        try {
+            double valor = Double.parseDouble(texto);
+            if (!Double.isFinite(valor)) {
+                agregarLinea("ERROR: «" + texto + "» no es un monto válido.");
+                return null;
+            }
+            if (valor < 0) {
+                agregarLinea("ERROR: el monto no puede ser negativo.");
+                return null;
+            }
+            return valor;
+        } catch (NumberFormatException e) {
+            agregarLinea("ERROR: «" + texto + "» no es un número válido. "
+                    + "Use solo dígitos y punto decimal (ej. 12500 o 12500.50).");
+            return null;
+        }
+    }
+
+    private String formatoPlano(double valor) {
+        return valor == Math.rint(valor) ? String.valueOf((long) valor) : String.valueOf(valor);
+    }
+
+    private void agregarLinea(String texto) {
+        areaResultado.append("\n" + texto);
+        areaResultado.setCaretPosition(areaResultado.getDocument().getLength());
     }
 }
