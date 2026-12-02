@@ -1,0 +1,70 @@
+classDiagram
+    direction TB
+
+    class Autor {
+        -String nombre
+        -String nacionalidad
+        +agregarLibro(libro: Libro) void
+        +obtenerLibros() List~Libro~
+    }
+
+    class Libro {
+        <<abstract>>
+        -String titulo
+        -boolean disponible
+        +estaDisponible() boolean
+        +marcarPrestado() void
+        +marcarDisponible() void
+        +calcularDiasPrestamo()* int
+    }
+
+    class LibroFisico {
+        -String estadoFisico
+        +calcularDiasPrestamo() int
+    }
+
+    class LibroDigital {
+        -String formato
+        +calcularDiasPrestamo() int
+    }
+
+    class Usuario {
+        -String cedula
+        -String nombre
+        +puedePrestar() boolean
+    }
+
+    class Prestamo {
+        -LocalDate fechaPrestamo
+        -LocalDate fechaLimite
+        -LocalDate fechaDevolucionReal
+        +registrarDevolucion() void
+        +registrarDevolucion(fecha: LocalDate) void
+        +diasDeRetraso() int
+        +generarMulta(politica: PoliticaMora) Multa
+    }
+
+    class Multa {
+        -int diasMora
+        -double valor
+        +obtenerValor() double
+    }
+
+    class PoliticaMora {
+        <<interface>>
+        +calcular(diasMora: int) double
+    }
+
+    class MoraPorDia {
+        -double valorDia
+        +calcular(diasMora: int) double
+    }
+
+    Autor "1" o-- "0..*" Libro : escribe
+    Libro <|-- LibroFisico
+    Libro <|-- LibroDigital
+    Libro "1" -- "0..*" Prestamo : se presta en
+    Usuario "1" -- "0..*" Prestamo : realiza
+    Prestamo "1" *-- "0..1" Multa : genera
+    Prestamo ..> PoliticaMora : usa
+    PoliticaMora <|.. MoraPorDia
