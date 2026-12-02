@@ -3,6 +3,7 @@ package co.edu.iudigital.tienda.vista;
 import co.edu.iudigital.tienda.logica.CalculadoraDescuento;
 import co.edu.iudigital.tienda.logica.ResultadoDescuento;
 import co.edu.iudigital.tienda.modelo.Producto;
+import co.edu.iudigital.tienda.persistencia.EstadoConexion;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,8 +19,12 @@ import java.util.List;
  */
 public class VentanaDescuento extends JFrame {
 
+    private static final Color COLOR_EXITO = new Color(0, 128, 0);
+    private static final Color COLOR_ERROR = new Color(192, 0, 0);
+
     private final CalculadoraDescuento calculadora;
     private final List<Producto> catalogo;
+    private final EstadoConexion estado;
 
     private JList<Producto> listaProductos;
     private JButton botonAgregar;
@@ -27,11 +32,14 @@ public class VentanaDescuento extends JFrame {
     private JButton botonCalcular;
     private JButton botonLimpiar;
     private JTextArea areaResultado;
+    private JLabel etiquetaEstado;
 
-    public VentanaDescuento(CalculadoraDescuento calculadora, List<Producto> catalogo) {
+    public VentanaDescuento(CalculadoraDescuento calculadora, List<Producto> catalogo,
+                            EstadoConexion estado) {
         super("Tienda Universitaria IU Digital");
         this.calculadora = calculadora;
         this.catalogo = catalogo;
+        this.estado = estado;
         construirInterfaz();
         configurarEventos();
     }
@@ -61,8 +69,14 @@ public class VentanaDescuento extends JFrame {
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 20f));
         JLabel subtitulo = new JLabel("Calculadora de descuentos");
 
+        etiquetaEstado = new JLabel(estado.ok()
+                ? "Base de datos: conectada"
+                : "Base de datos: sin conexión (modo de respaldo)");
+        etiquetaEstado.setForeground(estado.ok() ? COLOR_EXITO : COLOR_ERROR);
+
         panel.add(titulo);
         panel.add(subtitulo);
+        panel.add(etiquetaEstado);
         return panel;
     }
 
@@ -98,7 +112,8 @@ public class VentanaDescuento extends JFrame {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.add(crearFormulario(), BorderLayout.NORTH);
 
-        areaResultado = new JTextArea("Ingrese un monto y presione «Calcular Descuento».");
+        areaResultado = new JTextArea(estado.mensaje()
+                + "\n\nIngrese un monto o agregue productos y presione «Calcular Descuento».");
         areaResultado.setEditable(false);
         areaResultado.setLineWrap(true);
         areaResultado.setWrapStyleWord(true);
